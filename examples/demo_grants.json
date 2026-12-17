@@ -1,0 +1,61 @@
+{
+  "tenant": "acme-health.com.au",
+  "provider": "entra_id",
+  "grants": [
+    {
+      "app_id": "9f2a11c0-4b88-41ee-9e21-88a41b9011aa",
+      "display_name": "n8n Workflow Automation Agent",
+      "publisher": "Unverified",
+      "verified_publisher": false,
+      "grant_type": "application",
+      "tenant_wide": true,
+      "user_count": 420,
+      "scopes": ["Mail.ReadWrite", "Files.ReadWrite.All", "User.Read.All"],
+      "last_used_days_ago": 1
+    },
+    {
+      "app_id": "1c08aa12-90f1-4091-a210-cc0123456789",
+      "display_name": "Fireflies.ai Notetaker",
+      "publisher": "Fireflies.ai Corp",
+      "verified_publisher": true,
+      "grant_type": "delegated",
+      "tenant_wide": true,
+      "user_count": 135,
+      "scopes": ["Calendars.ReadWrite", "OnlineMeetings.Read", "Mail.Read"],
+      "last_used_days_ago": 2
+    },
+    {
+      "app_id": "77e1b200-3d10-4c9a-b432-55aa90876543",
+      "display_name": "Clinic-Copilot-MCP-Bridge",
+      "publisher": "Unverified",
+      "verified_publisher": false,
+      "grant_type": "application",
+      "tenant_wide": true,
+      "user_count": 420,
+      "scopes": ["Sites.ReadWrite.All", "Chat.Read.All", "Directory.ReadWrite.All"],
+      "last_used_days_ago": 0
+    },
+    {
+      "app_id": "52b91234-1234-4abc-8def-111122223333",
+      "display_name": "Legacy Booking Portal Sync",
+      "publisher": "ThirdPartyBooking Pty Ltd",
+      "verified_publisher": false,
+      "grant_type": "application",
+      "tenant_wide": true,
+      "user_count": 420,
+      "scopes": ["Mail.Send", "Files.Read.All"],
+      "last_used_days_ago": 198
+    },
+    {
+      "app_id": "331100aa-9988-4777-8666-555544443333",
+      "display_name": "Read AI Meeting Assistant",
+      "publisher": "Read AI Inc.",
+      "verified_publisher": true,
+      "grant_type": "delegated",
+      "tenant_wide": false,
+      "user_count": 14,
+      "scopes": ["Calendars.ReadWrite", "Mail.Read"],
+      "last_used_days_ago": 12
+    }
+  ]
+}

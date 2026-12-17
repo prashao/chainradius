@@ -1,0 +1,71 @@
+name: "ChainRadius Supply-Chain & Shadow-AI Scan"
+description: "Read-only external supply-chain & drift scanner with GitHub SARIF output"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  domain:
+    description: "Target domain or URL to scan (e.g., example.com)"
+    required: true
+  subdomains:
+    description: "Probe high-signal third-party/BI/portal subdomains (true/false)"
+    required: false
+    default: "false"
+  header:
+    description: "Optional custom HTTP header for authorized WAF allowlisting (e.g., X-ChainRadius-Scan: token)"
+    required: false
+    default: ""
+  baseline:
+    description: "Optional path to baseline JSON report for CI drift gating"
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail workflow if findings (or new drift findings) meet severity: low, medium, high, critical"
+    required: false
+    default: ""
+  sarif-file:
+    description: "Output path for SARIF 2.1.0 report"
+    required: false
+    default: "chainradius.sarif"
+  html-file:
+    description: "Output path for offline interactive HTML blast-radius graph"
+    required: false
+    default: "chainradius.html"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Build chainradius
+      shell: bash
+      run: cargo build --release --manifest-path "${{ github.action_path }}/Cargo.toml"
+
+    - name: Run chainradius scan
+      shell: bash
+      run: |
+        BIN="${{ github.action_path }}/target/release/chainradius"
+        ARGS=(scan "${{ inputs.domain }}" --json chainradius-current.json --sarif "${{ inputs.sarif-file }}" --html "${{ inputs.html-file }}")
+        if [ "${{ inputs.subdomains }}" = "true" ]; then
+          ARGS+=(--subdomains)
+        fi
+        if [ -n "${{ inputs.header }}" ]; then
+          ARGS+=(--header "${{ inputs.header }}")
+        fi
+        if [ -z "${{ inputs.baseline }}" ] && [ -n "${{ inputs.fail-on }}" ]; then
+          ARGS+=(--fail-on "${{ inputs.fail-on }}")
+        fi
+        "$BIN" "${ARGS[@]}"
+
+    - name: Run CI drift diff against baseline
+      if: inputs.baseline != ''
+      shell: bash
+      run: |
+        BIN="${{ github.action_path }}/target/release/chainradius"
+        DIFF_ARGS=(diff "${{ inputs.baseline }}" chainradius-current.json)
+        if [ -n "${{ inputs.fail-on }}" ]; then
+          DIFF_ARGS+=(--fail-on "${{ inputs.fail-on }}")
+        fi
+        "$BIN" "${DIFF_ARGS[@]}"

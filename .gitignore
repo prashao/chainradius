@@ -1,0 +1,9 @@
+/target
+/private
+*.html
+*.sarif
+!examples/*.html
+demo.json
+report*.json
+.env
+.env.*

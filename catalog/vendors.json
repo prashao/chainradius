@@ -1,0 +1,472 @@
+{
+  "vendors": [
+    {
+      "name": "Google Tag Manager",
+      "category": "Tag Manager (Arbitrary JS)",
+      "data_sensitivity": "critical",
+      "domains": ["googletagmanager.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Tag managers can inject arbitrary JavaScript into customer sessions and checkout pages if the container account is compromised."
+    },
+    {
+      "name": "Stripe",
+      "category": "Payment & Checkout",
+      "data_sensitivity": "critical",
+      "domains": ["js.stripe.com", "stripe.com", "checkout.stripe.com"],
+      "txt_prefixes": ["stripe-verification="],
+      "spf_patterns": ["stripe.com"],
+      "risk_note": "Direct payment processing tether; ensure strict CSP and PCI-DSS v4.0.1 script inventory."
+    },
+    {
+      "name": "Braintree / PayPal",
+      "category": "Payment & Checkout",
+      "data_sensitivity": "critical",
+      "domains": ["braintreegateway.com", "paypal.com", "paypalobjects.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["paypal.com"],
+      "risk_note": "Payment gateway script running in customer browser context."
+    },
+    {
+      "name": "Adyen",
+      "category": "Payment & Checkout",
+      "data_sensitivity": "critical",
+      "domains": ["adyen.com", "adyenpayments.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["adyen.com"],
+      "risk_note": "Payment gateway tether handling cardholder flows."
+    },
+    {
+      "name": "Afterpay / Block",
+      "category": "Payment & Checkout",
+      "data_sensitivity": "critical",
+      "domains": ["afterpay.com", "static.afterpay.com", "squarecdn.com", "squareup.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["afterpay.com", "squareup.com"],
+      "risk_note": "BNPL / payment script embedded in checkout flows."
+    },
+    {
+      "name": "Shopify",
+      "category": "Commerce & Checkout",
+      "data_sensitivity": "high",
+      "domains": ["cdn.shopify.com", "myshopify.com", "shop.app"],
+      "txt_prefixes": ["shopify-verification="],
+      "spf_patterns": ["shops.shopify.com"],
+      "risk_note": "Third-party commerce storefront and checkout platform."
+    },
+    {
+      "name": "Bazaarvoice",
+      "category": "Reviews & UGC",
+      "data_sensitivity": "high",
+      "domains": ["bazaarvoice.com", "apps.bazaarvoice.com", "display.ugc.bazaarvoice.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["bazaarvoice.com"],
+      "risk_note": "Third-party UGC/review widget executing in first-party DOM; historically implicated in customer data exposure."
+    },
+    {
+      "name": "Triple Whale",
+      "category": "Customer Data & Attribution",
+      "data_sensitivity": "high",
+      "domains": ["triplewhale.com", "api.config-security.com", "conf.config-security.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "E-commerce analytics & attribution pixel receiving order and customer events."
+    },
+    {
+      "name": "Segment (Twilio)",
+      "category": "Customer Data Platform",
+      "data_sensitivity": "critical",
+      "domains": ["cdn.segment.com", "api.segment.io", "segment.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Central customer event bus; compromise exposes rich PII streams and downstream destinations."
+    },
+    {
+      "name": "Klaviyo",
+      "category": "Marketing & Loyalty",
+      "data_sensitivity": "high",
+      "domains": ["static.klaviyo.com", "klaviyo.com", "a.klaviyo.com"],
+      "txt_prefixes": ["klaviyo-site-verification="],
+      "spf_patterns": ["klaviyo.com"],
+      "risk_note": "Marketing automation & customer profile store holding email/phone/purchase history."
+    },
+    {
+      "name": "Braze",
+      "category": "Marketing & Loyalty",
+      "data_sensitivity": "high",
+      "domains": ["braze.com", "sdk.iad-01.braze.com", "js.appboycdn.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["braze.com"],
+      "risk_note": "Customer engagement platform with direct access to customer profiles and messaging."
+    },
+    {
+      "name": "Hotjar / Contentsquare",
+      "category": "Session Replay",
+      "data_sensitivity": "critical",
+      "domains": ["static.hotjar.com", "hotjar.com", "contentsquare.net"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Session replay captures DOM state and user input; misconfigured masking leaks PII or credentials."
+    },
+    {
+      "name": "FullStory",
+      "category": "Session Replay",
+      "data_sensitivity": "critical",
+      "domains": ["edge.fullstory.com", "fullstory.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Session replay script with deep DOM visibility."
+    },
+    {
+      "name": "Intercom",
+      "category": "Customer Support",
+      "data_sensitivity": "high",
+      "domains": ["widget.intercom.io", "intercom.io", "intercomcdn.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["intercom.io"],
+      "risk_note": "Customer support chat widget with access to authenticated user identity and conversation PII."
+    },
+    {
+      "name": "Zendesk",
+      "category": "Customer Support",
+      "data_sensitivity": "high",
+      "domains": ["static.zdassets.com", "zendesk.com", "zdassets.com"],
+      "txt_prefixes": ["zendeskverification="],
+      "spf_patterns": ["mail.zendesk.com"],
+      "risk_note": "Support portal and ticketing tether storing customer PII and attachments."
+    },
+    {
+      "name": "HubSpot",
+      "category": "CRM & Marketing",
+      "data_sensitivity": "high",
+      "domains": ["js.hs-scripts.com", "js.hubspot.com", "hsforms.net", "hubspot.com"],
+      "txt_prefixes": ["hubspot-developer-verification="],
+      "spf_patterns": ["hubspotemail.net"],
+      "risk_note": "CRM tracking and form capture tether."
+    },
+    {
+      "name": "Salesforce",
+      "category": "CRM & Identity",
+      "data_sensitivity": "critical",
+      "domains": ["force.com", "salesforce.com", "salesforceliveagent.com", "exacttarget.com"],
+      "txt_prefixes": ["salesforce-verification="],
+      "spf_patterns": ["_spf.salesforce.com", "exacttarget.com"],
+      "risk_note": "Core CRM/marketing platform holding high-value customer records."
+    },
+    {
+      "name": "Meta Pixel",
+      "category": "AdTech & Tracking",
+      "data_sensitivity": "medium",
+      "domains": ["connect.facebook.net"],
+      "txt_prefixes": ["facebook-domain-verification="],
+      "spf_patterns": [],
+      "risk_note": "Third-party ad pixel running in first-party browser context; watch for unintended PII leakage."
+    },
+    {
+      "name": "TikTok Pixel",
+      "category": "AdTech & Tracking",
+      "data_sensitivity": "medium",
+      "domains": ["analytics.tiktok.com"],
+      "txt_prefixes": ["tiktok-developers-site-verification="],
+      "spf_patterns": [],
+      "risk_note": "Third-party marketing pixel with DOM access."
+    },
+    {
+      "name": "Google Analytics",
+      "category": "Analytics",
+      "data_sensitivity": "medium",
+      "domains": ["google-analytics.com", "analytics.google.com"],
+      "txt_prefixes": ["google-site-verification="],
+      "spf_patterns": ["_spf.google.com"],
+      "risk_note": "Web analytics collector."
+    },
+    {
+      "name": "Sentry",
+      "category": "Observability",
+      "data_sensitivity": "medium",
+      "domains": ["browser.sentry-cdn.com", "sentry.io"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Error telemetry SDK; stack traces and request payloads can accidentally capture tokens or PII."
+    },
+    {
+      "name": "Datadog RUM",
+      "category": "Observability",
+      "data_sensitivity": "high",
+      "domains": ["datadoghq-browser-agent.com", "datadoghq.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Real-user monitoring & session replay tether."
+    },
+    {
+      "name": "Okta / Auth0",
+      "category": "Identity & Auth",
+      "data_sensitivity": "critical",
+      "domains": ["okta.com", "oktacdn.com", "auth0.com", "cdn.auth0.com"],
+      "txt_prefixes": ["okta-verification="],
+      "spf_patterns": ["okta.com"],
+      "risk_note": "Identity provider tether; compromise impacts authentication across the estate."
+    },
+    {
+      "name": "Microsoft 365 / Entra",
+      "category": "Identity & Productivity",
+      "data_sensitivity": "critical",
+      "domains": ["login.microsoftonline.com", "microsoftonline.com", "msecnd.net"],
+      "txt_prefixes": ["MS="],
+      "spf_patterns": ["spf.protection.outlook.com"],
+      "risk_note": "Core enterprise identity and email suite."
+    },
+    {
+      "name": "OpenAI (Shadow AI / Enterprise)",
+      "category": "AI Vendor",
+      "data_sensitivity": "high",
+      "domains": ["openai.com", "chatgpt.com"],
+      "txt_prefixes": ["openai-domain-verification="],
+      "spf_patterns": [],
+      "risk_note": "Verified OpenAI org presence via DNS; audit workspace controls, SSO, and data retention."
+    },
+    {
+      "name": "Anthropic (Claude)",
+      "category": "AI Vendor",
+      "data_sensitivity": "high",
+      "domains": ["anthropic.com", "claude.ai"],
+      "txt_prefixes": ["anthropic-domain-verification="],
+      "spf_patterns": [],
+      "risk_note": "Verified Anthropic org presence via DNS; audit workspace controls and OAuth connectors."
+    },
+    {
+      "name": "Atlassian",
+      "category": "Dev & Collaboration",
+      "data_sensitivity": "high",
+      "domains": ["atlassian.net", "atlassian.com", "atl-paas.net"],
+      "txt_prefixes": ["atlassian-domain-verification="],
+      "spf_patterns": ["_spf.atlassian.net"],
+      "risk_note": "Jira/Confluence/Bitbucket estate holding internal engineering docs and tickets."
+    },
+    {
+      "name": "SendGrid (Twilio)",
+      "category": "Transactional Email",
+      "data_sensitivity": "high",
+      "domains": ["sendgrid.net", "sendgrid.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["sendgrid.net"],
+      "risk_note": "Authorized to send emails as your domain; compromise enables high-trust phishing."
+    },
+    {
+      "name": "Mailchimp",
+      "category": "Marketing Email",
+      "data_sensitivity": "medium",
+      "domains": ["chimpstatic.com", "mailchimp.com", "list-manage.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["servers.mcsv.net"],
+      "risk_note": "Email marketing provider authorized in SPF."
+    },
+    {
+      "name": "Mandrill (Mailchimp Transactional)",
+      "category": "Transactional Email",
+      "data_sensitivity": "high",
+      "domains": ["mandrillapp.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["spf.mandrillapp.com", "mandrillapp.com"],
+      "risk_note": "Transactional email relay authorized in SPF."
+    },
+    {
+      "name": "Postmark / ActiveCampaign",
+      "category": "Transactional Email",
+      "data_sensitivity": "high",
+      "domains": ["postmarkapp.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["spf.mtasv.net"],
+      "risk_note": "Transactional email relay authorized in SPF."
+    },
+    {
+      "name": "Amazon SES",
+      "category": "Transactional Email",
+      "data_sensitivity": "high",
+      "domains": ["amazonses.com"],
+      "txt_prefixes": ["_amazonses"],
+      "spf_patterns": ["amazonses.com"],
+      "risk_note": "AWS email sending infrastructure authorized in SPF."
+    },
+    {
+      "name": "DocuSign",
+      "category": "Legal & Contracts",
+      "data_sensitivity": "high",
+      "domains": ["docusign.net", "docusign.com"],
+      "txt_prefixes": ["docusign="],
+      "spf_patterns": ["docusign.net"],
+      "risk_note": "Contract & e-signature platform storing sensitive legal/ID documents."
+    },
+    {
+      "name": "Slack",
+      "category": "Collaboration",
+      "data_sensitivity": "high",
+      "domains": ["slack.com", "slack-edge.com"],
+      "txt_prefixes": ["slack-domain-verification="],
+      "spf_patterns": [],
+      "risk_note": "Verified Slack tenant; audit third-party apps and workflow webhooks."
+    },
+    {
+      "name": "Notion",
+      "category": "Knowledge Base",
+      "data_sensitivity": "high",
+      "domains": ["notion.so", "notion.site"],
+      "txt_prefixes": ["notion-domain-verification="],
+      "spf_patterns": [],
+      "risk_note": "Internal wiki/knowledge base; often connected to AI integrations."
+    },
+    {
+      "name": "Miro",
+      "category": "Collaboration",
+      "data_sensitivity": "medium",
+      "domains": ["miro.com"],
+      "txt_prefixes": ["miro-verification="],
+      "spf_patterns": [],
+      "risk_note": "Collaborative whiteboarding platform."
+    },
+    {
+      "name": "Canva",
+      "category": "Design & Marketing",
+      "data_sensitivity": "medium",
+      "domains": ["canva.com"],
+      "txt_prefixes": ["canva-site-verification="],
+      "spf_patterns": [],
+      "risk_note": "Verified Canva workspace."
+    },
+    {
+      "name": "Figma",
+      "category": "Design & Product",
+      "data_sensitivity": "medium",
+      "domains": ["figma.com"],
+      "txt_prefixes": ["figma-domain-verification="],
+      "spf_patterns": [],
+      "risk_note": "Verified Figma workspace."
+    },
+    {
+      "name": "Cloudflare",
+      "category": "CDN & Edge Security",
+      "data_sensitivity": "medium",
+      "domains": ["cloudflare.com", "cdnjs.cloudflare.com", "cloudflareinsights.com"],
+      "txt_prefixes": ["cloudflare-verify="],
+      "spf_patterns": [],
+      "risk_note": "Edge CDN / DNS provider; check SRI on cdnjs libraries."
+    },
+    {
+      "name": "jsDelivr / unpkg",
+      "category": "Public OSS CDN",
+      "data_sensitivity": "high",
+      "domains": ["cdn.jsdelivr.net", "unpkg.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Public npm CDN; loading unpinned or non-SRI scripts risks immediate supply-chain takeover."
+    },
+    {
+      "name": "Polyfill.io (Compromised Supply Chain)",
+      "category": "Compromised CDN",
+      "data_sensitivity": "critical",
+      "domains": ["polyfill.io", "cdn.polyfill.io"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Historically hijacked supply-chain domain; remove immediately."
+    },
+    {
+      "name": "Metabase / BI Portal",
+      "category": "Analytics & BI",
+      "data_sensitivity": "critical",
+      "domains": ["metabaseapp.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "BI/Analytics platforms often hold direct read credentials to production data warehouses."
+    },
+    {
+      "name": "OneTrust / Cookiebot",
+      "category": "Consent Management",
+      "data_sensitivity": "medium",
+      "domains": ["cdn.cookielaw.org", "onetrust.com", "consent.cookiebot.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Consent management script running early on every page."
+    },
+    {
+      "name": "LaunchDarkly",
+      "category": "Feature Flags",
+      "data_sensitivity": "high",
+      "domains": ["launchdarkly.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Runtime feature flag control plane; compromise can toggle auth/security gates."
+    },
+    {
+      "name": "Typeform / Jotform",
+      "category": "Forms & Data Capture",
+      "data_sensitivity": "high",
+      "domains": ["embed.typeform.com", "typeform.com", "jotform.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "External form provider collecting customer submissions/PII."
+    },
+    {
+      "name": "Freshdesk / Freshworks",
+      "category": "Customer Support",
+      "data_sensitivity": "high",
+      "domains": ["freshdesk.com", "freshworks.com", "wchat.freshchat.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["freshdesk.com", "freshworks.com"],
+      "risk_note": "External customer support portal holding ticket PII."
+    },
+    {
+      "name": "Campaign Monitor (AU)",
+      "category": "Marketing Email",
+      "data_sensitivity": "medium",
+      "domains": ["createsend.com", "campaignmonitor.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["_spf.createsend.com"],
+      "risk_note": "Email marketing provider popular in Australia."
+    },
+    {
+      "name": "Xero",
+      "category": "Finance & Accounting",
+      "data_sensitivity": "critical",
+      "domains": ["xero.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["xero.com"],
+      "risk_note": "Accounting/payroll system authorized to send invoices via domain."
+    },
+    {
+      "name": "Proofpoint",
+      "category": "Email Security Gateway",
+      "data_sensitivity": "medium",
+      "domains": ["pphosted.com", "proofpoint.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["pphosted.com", "proofpoint.com"],
+      "risk_note": "Third-party secure email gateway authorized in SPF/MX."
+    },
+    {
+      "name": "Mimecast",
+      "category": "Email Security Gateway",
+      "data_sensitivity": "medium",
+      "domains": ["mimecast.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["mimecast.com", "_netblocks.mimecast.com"],
+      "risk_note": "Third-party email security gateway authorized in SPF/MX."
+    }
+  ],
+  "probe_subdomains": [
+    { "prefix": "metabase", "category": "Analytics & BI", "risk": "critical" },
+    { "prefix": "analytics", "category": "Analytics & BI", "risk": "high" },
+    { "prefix": "bi", "category": "Analytics & BI", "risk": "high" },
+    { "prefix": "booking", "category": "Third-Party Portal", "risk": "high" },
+    { "prefix": "bookings", "category": "Third-Party Portal", "risk": "high" },
+    { "prefix": "tickets", "category": "Third-Party Portal", "risk": "high" },
+    { "prefix": "loyalty", "category": "Marketing & Loyalty", "risk": "high" },
+    { "prefix": "rewards", "category": "Marketing & Loyalty", "risk": "high" },
+    { "prefix": "support", "category": "Customer Support", "risk": "medium" },
+    { "prefix": "help", "category": "Customer Support", "risk": "medium" },
+    { "prefix": "status", "category": "Status Page", "risk": "low" },
+    { "prefix": "sso", "category": "Identity & Auth", "risk": "high" },
+    { "prefix": "staging", "category": "Non-Prod Environment", "risk": "high" },
+    { "prefix": "dev", "category": "Non-Prod Environment", "risk": "high" },
+    { "prefix": "admin", "category": "Admin Portal", "risk": "critical" },
+    { "prefix": "grafana", "category": "Observability", "risk": "high" }
+  ]
+}
