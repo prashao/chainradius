@@ -8,6 +8,8 @@
 
 Built in Rust as a single, read-only, zero-telemetry static binary (~2.5 MB).
 
+![ChainRadius Interactive Blast-Radius Graph](docs/screenshot.png)
+
 ---
 
 ## Install (No Rust Required)
