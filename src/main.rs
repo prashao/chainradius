@@ -223,6 +223,18 @@ enum Commands {
         #[arg(short = 'H', long = "header")]
         headers: Vec<String>,
 
+        /// Also execute each domain in headless Chrome (single shared browser, isolated tabs) to capture runtime 4th-party scripts & data sinks.
+        #[arg(long)]
+        browser: bool,
+
+        /// Seconds to wait after page load in `--browser` batch mode.
+        #[arg(long, default_value_t = 3)]
+        wait_secs: u64,
+
+        /// Explicit path to Chrome/Chromium binary (`--browser` mode).
+        #[arg(long)]
+        chrome_bin: Option<PathBuf>,
+
         /// Strip individual domain names from JSON/Markdown output (aggregate benchmark stats only).
         #[arg(long)]
         anonymize: bool,
@@ -498,18 +510,29 @@ async fn run() -> Result<ExitCode> {
             concurrency,
             timeout,
             headers,
+            browser: use_browser,
+            wait_secs,
+            chrome_bin,
             anonymize,
             title,
             json,
             md,
         } => {
             let custom_headers = std::sync::Arc::new(external::parse_custom_headers(&headers)?);
+            let extra_headers: Vec<(String, String)> = headers
+                .iter()
+                .filter_map(|h| {
+                    h.split_once(':')
+                        .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+                })
+                .collect();
             let targets = batch::load_targets(&input)?;
             eprintln!(
-                "Scanning {} domains passively (concurrency={}, timeout={}s, anonymize={})...",
+                "Scanning {} domains passively (concurrency={}, timeout={}s, browser={}, anonymize={})...",
                 targets.len(),
                 concurrency,
                 timeout,
+                use_browser,
                 anonymize
             );
             let report = batch::run_batch(
@@ -518,6 +541,12 @@ async fn run() -> Result<ExitCode> {
                 concurrency,
                 timeout,
                 custom_headers,
+                batch::BatchBrowserOptions {
+                    enabled: use_browser,
+                    chrome_bin,
+                    wait_secs,
+                    extra_headers,
+                },
                 anonymize,
             )
             .await?;

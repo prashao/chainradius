@@ -10,6 +10,24 @@
       "risk_note": "Tag managers can inject arbitrary JavaScript into customer sessions and checkout pages if the container account is compromised."
     },
     {
+      "name": "Adobe Launch / Experience Platform",
+      "category": "Tag Manager (Arbitrary JS)",
+      "data_sensitivity": "critical",
+      "domains": ["assets.adobedtm.com", "adobedtm.com", "demdex.net", "omtrdc.net", "2o7.net"],
+      "txt_prefixes": ["adobe-idp-site-verification="],
+      "spf_patterns": [],
+      "risk_note": "Enterprise tag manager & analytics bus capable of dynamically injecting arbitrary JavaScript into customer sessions."
+    },
+    {
+      "name": "Tealium",
+      "category": "Tag Manager (Arbitrary JS)",
+      "data_sensitivity": "critical",
+      "domains": ["tags.tiqcdn.com", "tiqcdn.com", "tealiumiq.com"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Tag management system dynamically loading downstream third-party scripts."
+    },
+    {
       "name": "Stripe",
       "category": "Payment & Checkout",
       "data_sensitivity": "critical",

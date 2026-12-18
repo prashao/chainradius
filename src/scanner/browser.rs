@@ -199,6 +199,125 @@ async fn launch_chrome(bin: &Path) -> Result<(ManagedChrome, u16)> {
     ))
 }
 
+/// Reusable single-process headless Chrome session for fast concurrent batch scanning.
+pub struct BrowserSession {
+    _managed: ManagedChrome,
+    port: u16,
+    http: reqwest::Client,
+}
+
+impl BrowserSession {
+    pub async fn launch(chrome_bin: Option<&Path>) -> Result<Self> {
+        let bin = find_chrome_binary(chrome_bin)?;
+        let (managed, port) = launch_chrome(&bin).await?;
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .build()?;
+        Ok(Self {
+            _managed: managed,
+            port,
+            http,
+        })
+    }
+
+    async fn open_tab(&self) -> Result<(String, String)> {
+        let resp = self
+            .http
+            .put(format!(
+                "http://127.0.0.1:{}/json/new?about:blank",
+                self.port
+            ))
+            .send()
+            .await
+            .context("failed opening new Chrome tab")?
+            .error_for_status()?;
+        let val: Value = resp.json().await?;
+        let id = val["id"]
+            .as_str()
+            .ok_or_else(|| anyhow!("missing tab id from CDP /json/new"))?
+            .to_string();
+        let ws = val["webSocketDebuggerUrl"]
+            .as_str()
+            .ok_or_else(|| anyhow!("missing webSocketDebuggerUrl from CDP /json/new"))?
+            .to_string();
+        Ok((id, ws))
+    }
+
+    async fn close_tab(&self, tab_id: &str) {
+        let _ = self
+            .http
+            .get(format!(
+                "http://127.0.0.1:{}/json/close/{tab_id}",
+                self.port
+            ))
+            .send()
+            .await;
+    }
+
+    /// Scans a single domain in its own isolated tab, with automatic `www.` fallback.
+    pub async fn scan_domain(
+        &self,
+        domain: &str,
+        catalog: &Catalog,
+        wait_secs: u64,
+        extra_headers: &[(String, String)],
+        acc: &mut ScanAccumulator,
+    ) -> Result<BrowserScanOutput> {
+        let base_url = if domain.starts_with("http://") || domain.starts_with("https://") {
+            Url::parse(domain).context("invalid target URL")?
+        } else {
+            Url::parse(&format!("https://{domain}")).context("invalid target domain")?
+        };
+        let root_host = base_url
+            .host_str()
+            .context("target URL has no host")?
+            .to_ascii_lowercase();
+        let registrable_suffix = registrable_domain(&root_host);
+
+        let cfg = BrowserScanConfig {
+            chrome_bin: None,
+            cdp_url: None,
+            wait_secs,
+            paths: vec![],
+            extra_headers: extra_headers.to_vec(),
+        };
+
+        let (tab_id, ws_url) = self.open_tab().await?;
+        let mut capture = capture_page_cdp(&ws_url, &base_url, &cfg).await;
+        let mut effective_url = base_url.clone();
+
+        // If bare apex failed or yielded <=1 request (e.g., dead apex), retry with `https://www.<host>`.
+        let needs_www = match &capture {
+            Err(_) => true,
+            Ok(c) => c.events.len() <= 1,
+        };
+        if needs_www && !root_host.starts_with("www.") {
+            if let Ok(www_url) = Url::parse(&format!("https://www.{root_host}")) {
+                if let Ok(www_cap) = capture_page_cdp(&ws_url, &www_url, &cfg).await {
+                    if www_cap.events.len() > 1 {
+                        capture = Ok(www_cap);
+                        effective_url = www_url;
+                    }
+                }
+            }
+        }
+
+        self.close_tab(&tab_id).await;
+
+        let cap = capture?;
+        let mut output = BrowserScanOutput::default();
+        evaluate_runtime_capture(
+            &effective_url,
+            &registrable_suffix,
+            cap,
+            catalog,
+            acc,
+            &mut output,
+        );
+        Ok(output)
+    }
+}
+
 async fn resolve_page_ws_url(port: u16) -> Result<String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
