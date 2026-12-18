@@ -53,19 +53,30 @@ chainradius demo --html blast-radius.html --json demo.json
 ```
 Open `blast-radius.html` in any browser (100% offline, zero external CDNs) and click any vendor or AI agent node to **simulate a breach of that tether**.
 
-### 2. Scan any public domain (read-only, zero auth)
+### 2. Scan any public domain (static + optional live `--browser` runtime PCI-DSS 6.4.3 / 11.6.1)
 ```bash
+# Fast static HTTP + DNS scan
 chainradius scan example.com --subdomains --html example-blast.html --sarif example.sarif
+
+# Runtime headless-browser scan via Chrome CDP (captures GTM/SPA-injected 4th-party scripts,
+# SHA-384 script hashes, runtime POST/Fetch data sinks & payment/login page PCI-DSS 6.4.3/11.6.1 findings)
+chainradius scan https://shop.example.com \
+  --browser \
+  --path / --path /login --path /checkout \
+  --script-manifest pci-scripts.json \
+  --json baseline.json \
+  --html shop-blast.html
 
 # Scanning your own WAF-protected origin with an allowlisted header
 chainradius scan example.com --header "X-ChainRadius-Scan: my-ci-token" --html example.html
 ```
 Checks:
 - External `<script src>` tags missing Subresource Integrity (`integrity=`) or loaded over plaintext HTTP
+- **`--browser` (Chrome CDP):** Dynamically injected GTM/SPA scripts, **4th-party injection chains** (`Google Tag Manager -> downstream vendor`), live **`sha384-...` content hashes**, runtime **`POST`/`Fetch`/`XHR`/`Beacon` data sinks**, and automatic **CRITICAL** escalation on detected payment/checkout & login pages (PCI-DSS v4.0.1 Req 6.4.3 & 11.6.1)
 - `Content-Security-Policy` trust boundaries & missing headers
 - Unsandboxed cross-origin `<iframe>` embeds and third-party `<form action>` PII submission targets
 - DNS `TXT` domain verification records (discovers verified SaaS & Shadow AI orgs like OpenAI, Anthropic, Slack, Atlassian, Notion)
-- `SPF` third-party mail sender sprawl & `DMARC` enforcement
+- `SPF` third-party mail sender sprawl, `MX` providers, & `DMARC` enforcement
 - Optional `--subdomains` probe for exposed third-party portals (`metabase.`, `loyalty.`, `booking.`, `tickets.`, `staging.`, etc.)
 
 ### 3. Audit internal SaaS & Shadow-AI OAuth grants (read-only)
@@ -82,17 +93,18 @@ export GOOGLE_ACCESS_TOKEN="..."
 chainradius tenant --provider google --tenant yourcompany.com.au --html gws.html
 ```
 
-### 4. Continuous Drift Detection in CI/CD & GitHub Actions
+### 4. Continuous Drift & Script Tamper Detection in CI/CD (PCI-DSS 11.6.1)
 ```bash
 chainradius diff baseline.json current.json --fail-on high
 ```
-Fails the build (exit code `2`) only when a **new** third-party vendor, script, or Shadow-AI permission raises risk above your threshold.
+Fails the build (exit code `2`) when a **new** third-party vendor, script, or Shadow-AI permission raises risk above your threshold — **or when any runtime third-party script silently changes its SHA-384 content hash (`PCI-1161-TAMPER`)**.
 
 Or drop it straight into GitHub Actions with SARIF upload:
 ```yaml
-- uses: prashao/chainradius@v0.1.0
+- uses: prashao/chainradius@v0.2.0
   with:
     domain: example.com
+    browser: "true"
     baseline: security/baseline.json
     fail-on: high
 ```

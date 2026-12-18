@@ -63,6 +63,7 @@ impl fmt::Display for Severity {
 #[serde(rename_all = "snake_case")]
 pub enum Surface {
     ExternalWeb,
+    RuntimeBrowser,
     ExternalDns,
     InternalOauth,
     ShadowAi,
@@ -72,11 +73,64 @@ impl fmt::Display for Surface {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Surface::ExternalWeb => write!(f, "external_web"),
+            Surface::RuntimeBrowser => write!(f, "runtime_browser"),
             Surface::ExternalDns => write!(f, "external_dns"),
             Surface::InternalOauth => write!(f, "internal_oauth"),
             Surface::ShadowAi => write!(f, "shadow_ai"),
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PageSensitivity {
+    Standard,
+    Auth,
+    Payment,
+}
+
+impl fmt::Display for PageSensitivity {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PageSensitivity::Standard => write!(f, "standard"),
+            PageSensitivity::Auth => write!(f, "auth"),
+            PageSensitivity::Payment => write!(f, "payment"),
+        }
+    }
+}
+
+/// PCI-DSS v4.0.1 Req 6.4.3 / 11.6.1 runtime script inventory entry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuntimeScriptRecord {
+    pub page_url: String,
+    pub page_sensitivity: PageSensitivity,
+    pub script_url: String,
+    pub host: String,
+    pub vendor: String,
+    pub category: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha384: Option<String>,
+    pub bytes: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initiator_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initiator_vendor: Option<String>,
+    pub is_fourth_party: bool,
+}
+
+/// Runtime third-party network data sink (`POST` / `Fetch` / `XHR` / `Beacon`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuntimeDataSink {
+    pub page_url: String,
+    pub page_sensitivity: PageSensitivity,
+    pub method: String,
+    pub resource_type: String,
+    pub destination_url: String,
+    pub host: String,
+    pub vendor: String,
+    pub post_data_bytes: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initiator_url: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,6 +225,10 @@ pub struct BlastRadiusReport {
     pub nodes: Vec<GraphNode>,
     pub edges: Vec<GraphEdge>,
     pub findings: Vec<Finding>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runtime_scripts: Vec<RuntimeScriptRecord>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runtime_sinks: Vec<RuntimeDataSink>,
     pub governance: GovernanceEnvelope,
 }
 
@@ -181,8 +239,19 @@ impl BlastRadiusReport {
         edges: Vec<GraphEdge>,
         findings: Vec<Finding>,
     ) -> Self {
+        Self::with_runtime(target, nodes, edges, findings, vec![], vec![])
+    }
+
+    pub fn with_runtime(
+        target: String,
+        nodes: Vec<GraphNode>,
+        edges: Vec<GraphEdge>,
+        findings: Vec<Finding>,
+        runtime_scripts: Vec<RuntimeScriptRecord>,
+        runtime_sinks: Vec<RuntimeDataSink>,
+    ) -> Self {
         let mut report = Self {
-            schema_version: "1.0.0".to_string(),
+            schema_version: "1.1.0".to_string(),
             target,
             generated_at: Utc::now(),
             summary: ReportSummary {
@@ -198,6 +267,8 @@ impl BlastRadiusReport {
             nodes,
             edges,
             findings,
+            runtime_scripts,
+            runtime_sinks,
             governance: GovernanceEnvelope {
                 tool: "chainradius".to_string(),
                 version: env!("CARGO_PKG_VERSION").to_string(),

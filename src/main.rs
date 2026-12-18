@@ -5,7 +5,7 @@ use chainradius::catalog::Catalog;
 use chainradius::diff::{diff_reports, exceeds_threshold};
 use chainradius::model::{BlastRadiusReport, Severity};
 use chainradius::report::{html, sarif, terminal};
-use chainradius::scanner::{dns, external, tenant, ScanAccumulator};
+use chainradius::scanner::{browser, dns, external, tenant, ScanAccumulator};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::fs;
 use std::path::PathBuf;
@@ -122,6 +122,30 @@ enum Commands {
         /// Custom HTTP header for authorized WAF allowlisting (repeatable, e.g. `--header "X-ChainRadius-Scan: token"`).
         #[arg(short = 'H', long = "header")]
         headers: Vec<String>,
+
+        /// Launch headless Chrome via CDP to capture runtime-injected GTM/SPA scripts (with SHA-384 hashes), 4th-party chains, runtime POST/Fetch data sinks & PCI-DSS 6.4.3/11.6.1 findings.
+        #[arg(long)]
+        browser: bool,
+
+        /// Additional paths to inspect in `--browser` mode (repeatable, e.g. `--path / --path /login --path /checkout`).
+        #[arg(long = "path")]
+        paths: Vec<String>,
+
+        /// Seconds to wait after page load for GTM/SPA dynamic scripts & beacons to settle (`--browser` mode).
+        #[arg(long, default_value_t = 5)]
+        wait_secs: u64,
+
+        /// Explicit path to Chrome/Chromium binary (`--browser` mode; auto-discovered if omitted).
+        #[arg(long)]
+        chrome_bin: Option<PathBuf>,
+
+        /// Connect to an existing Chrome DevTools WebSocket URL instead of launching Chrome (`--browser` mode).
+        #[arg(long)]
+        cdp_url: Option<String>,
+
+        /// Write a standalone PCI-DSS v4.0.1 Req 6.4.3 / 11.6.1 runtime script & data-sink manifest JSON.
+        #[arg(long)]
+        script_manifest: Option<PathBuf>,
 
         #[command(flatten)]
         out: OutputFlags,
@@ -289,6 +313,12 @@ async fn run() -> Result<ExitCode> {
             dns_only,
             timeout,
             headers,
+            browser: use_browser,
+            paths,
+            wait_secs,
+            chrome_bin,
+            cdp_url,
+            script_manifest,
             out,
         } => {
             let custom_headers = external::parse_custom_headers(&headers)?;
@@ -328,11 +358,61 @@ async fn run() -> Result<ExitCode> {
                 }
             }
 
+            let mut runtime_out = browser::BrowserScanOutput::default();
+            if use_browser && !dns_only {
+                let extra_headers: Vec<(String, String)> = headers
+                    .iter()
+                    .filter_map(|h| {
+                        h.split_once(':')
+                            .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+                    })
+                    .collect();
+                let bcfg = browser::BrowserScanConfig {
+                    chrome_bin,
+                    cdp_url,
+                    wait_secs,
+                    paths,
+                    extra_headers,
+                };
+                match browser::scan_browser(&domain, &catalog, &bcfg, &mut acc).await {
+                    Ok(res) => runtime_out = res,
+                    Err(err) => {
+                        eprintln!("warning: browser runtime scan failed for {domain}: {err:#}");
+                    }
+                }
+            }
+
             if let Err(err) = dns::scan_dns(&clean_target, &catalog, subdomains, &mut acc).await {
                 eprintln!("warning: dns scan failed for {clean_target}: {err:#}");
             }
 
-            let report = BlastRadiusReport::new(clean_target, acc.nodes, acc.edges, acc.findings);
+            if let Some(manifest_path) = &script_manifest {
+                let manifest = browser::PciScriptManifest {
+                    schema_version: "1.0.0".to_string(),
+                    standard: "PCI-DSS v4.0.1 Req 6.4.3 & 11.6.1".to_string(),
+                    target: clean_target.clone(),
+                    total_third_party_scripts: runtime_out.scripts.len(),
+                    total_data_sinks: runtime_out.sinks.len(),
+                    scripts: runtime_out.scripts.clone(),
+                    data_sinks: runtime_out.sinks.clone(),
+                };
+                fs::write(manifest_path, serde_json::to_string_pretty(&manifest)?)?;
+                if !out.quiet {
+                    eprintln!(
+                        "Wrote PCI-DSS 6.4.3/11.6.1 script manifest -> {}",
+                        manifest_path.display()
+                    );
+                }
+            }
+
+            let report = BlastRadiusReport::with_runtime(
+                clean_target,
+                acc.nodes,
+                acc.edges,
+                acc.findings,
+                runtime_out.scripts,
+                runtime_out.sinks,
+            );
             emit_report(&report, &out)
         }
         Commands::Tenant {

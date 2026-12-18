@@ -449,6 +449,24 @@
       "txt_prefixes": [],
       "spf_patterns": ["mimecast.com", "_netblocks.mimecast.com"],
       "risk_note": "Third-party email security gateway authorized in SPF/MX."
+    },
+    {
+      "name": "Qualtrics",
+      "category": "Customer Feedback & Intercepts",
+      "data_sensitivity": "high",
+      "domains": ["qualtrics.com", "siteintercept.qualtrics.com"],
+      "txt_prefixes": [],
+      "spf_patterns": ["qualtrics.com"],
+      "risk_note": "Runtime feedback/survey intercept script with full DOM access and client-side POST endpoints."
+    },
+    {
+      "name": "Chartbeat",
+      "category": "Analytics & A/B Testing",
+      "data_sensitivity": "medium",
+      "domains": ["chartbeat.com", "chartbeat.net"],
+      "txt_prefixes": [],
+      "spf_patterns": [],
+      "risk_note": "Real-time editorial analytics and headline A/B testing script."
     }
   ],
   "probe_subdomains": [

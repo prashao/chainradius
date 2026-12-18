@@ -82,6 +82,13 @@ pub fn print_report(report: &BlastRadiusReport) {
             suffix.dimmed()
         );
     }
+    if !report.runtime_scripts.is_empty() || !report.runtime_sinks.is_empty() {
+        println!(
+            "  Runtime Browser:    {} third-party JS executed (SHA-384 hashed)  |  {} external data sinks",
+            report.runtime_scripts.len().to_string().bold(),
+            report.runtime_sinks.len().to_string().bold()
+        );
+    }
     println!("{}", "─".repeat(78).dimmed());
 
     if report.findings.is_empty() {
@@ -179,6 +186,32 @@ pub fn print_diff(diff: &DiffReport) {
             f.title,
             f.vendor
         );
+    }
+    if !diff.changed_script_hashes.is_empty() {
+        println!(
+            "  {} Runtime Script Integrity Changes (PCI-DSS 11.6.1): {}",
+            "!".on_red().white().bold(),
+            diff.changed_script_hashes.len()
+        );
+        for s in &diff.changed_script_hashes {
+            println!(
+                "    {} {} ({}) {} -> {}",
+                "~".red().bold(),
+                s.script_url,
+                s.vendor,
+                &s.baseline_sha384[..18.min(s.baseline_sha384.len())],
+                &s.current_sha384[..18.min(s.current_sha384.len())]
+            );
+        }
+    }
+    if !diff.new_runtime_scripts.is_empty() {
+        println!(
+            "  New Runtime Scripts:      {}",
+            diff.new_runtime_scripts.len()
+        );
+        for s in &diff.new_runtime_scripts {
+            println!("    {} {s}", "+".red());
+        }
     }
     println!();
 }

@@ -96,6 +96,7 @@ pub fn to_html(report: &BlastRadiusReport) -> String {
       <select class="filter" id="surf-filter" onchange="renderTable()">
         <option value="all">All Surfaces</option>
         <option value="external_web">External Web</option>
+        <option value="runtime_browser">Runtime Browser (PCI-DSS)</option>
         <option value="external_dns">External DNS</option>
         <option value="shadow_ai">Shadow AI</option>
         <option value="internal_oauth">Internal OAuth</option>

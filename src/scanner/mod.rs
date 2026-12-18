@@ -1,3 +1,4 @@
+pub mod browser;
 pub mod dns;
 pub mod external;
 pub mod tenant;

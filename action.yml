@@ -12,6 +12,10 @@ inputs:
     description: "Probe high-signal third-party/BI/portal subdomains (true/false)"
     required: false
     default: "false"
+  browser:
+    description: "Run headless Chrome CDP runtime scan for GTM/SPA scripts, SHA-384 hashes & PCI-DSS 6.4.3/11.6.1 (true/false)"
+    required: false
+    default: "false"
   header:
     description: "Optional custom HTTP header for authorized WAF allowlisting (e.g., X-ChainRadius-Scan: token)"
     required: false
@@ -50,6 +54,9 @@ runs:
         ARGS=(scan "${{ inputs.domain }}" --json chainradius-current.json --sarif "${{ inputs.sarif-file }}" --html "${{ inputs.html-file }}")
         if [ "${{ inputs.subdomains }}" = "true" ]; then
           ARGS+=(--subdomains)
+        fi
+        if [ "${{ inputs.browser }}" = "true" ]; then
+          ARGS+=(--browser)
         fi
         if [ -n "${{ inputs.header }}" ]; then
           ARGS+=(--header "${{ inputs.header }}")

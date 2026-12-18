@@ -1,18 +1,20 @@
 [package]
 name = "chainradius"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Read-only external + internal supply-chain & Shadow-AI blast-radius scanner"
+description = "Read-only external, runtime browser (PCI-DSS 6.4.3/11.6.1) & Shadow-AI blast-radius scanner"
 license = "Apache-2.0"
 repository = "https://github.com/prashao/chainradius"
-keywords = ["security", "supply-chain", "shadow-ai", "oauth", "cli"]
+keywords = ["security", "supply-chain", "shadow-ai", "pci-dss", "cli"]
 categories = ["command-line-utilities", "web-programming"]
 
 [dependencies]
 anyhow = "1"
+base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
 colored = "2"
+futures-util = "0.3"
 hex = "0.4"
 hickory-resolver = "0.24"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "brotli"] }
@@ -20,7 +22,8 @@ scraper = "0.21"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "process", "net"] }
+tokio-tungstenite = "0.24"
 url = "2"
 
 [profile.release]
